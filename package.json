@@ -1,0 +1,47 @@
+{
+  "name": "hyperliquid-arbitrage-bot",
+  "version": "1.0.0",
+  "description": "TypeScript spot-perp funding and basis arbitrage bot for Hyperliquid: zero-API-key opportunity scanner, L2 slippage and net-APR analyser, live WebSocket basis monitor, and dry-run-first delta-neutral execution via @siebly/hyperliquid-api.",
+  "type": "module",
+  "bin": {
+    "hl-arb": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run clean && tsc -p tsconfig.json && node --test \"dist/test/*.test.js\"",
+    "start": "node dist/cli.js",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "arbitrage-bot",
+    "funding-rate-arbitrage",
+    "delta-neutral",
+    "spot-perp-arbitrage",
+    "crypto-trading-bot",
+    "websocket",
+    "typescript",
+    "cli",
+    "siebly"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@siebly/hyperliquid-api": "^1.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.3"
+  }
+}
