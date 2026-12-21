@@ -37,6 +37,7 @@ export interface MatchedSpotPerpPair {
   fundingAprPct: number;
   roundTripFeeBps: number;
   netCarryAprPct: number;
+  breakevenHours: number | null;
   breakevenDays: number | null;
   spotDayVolumeUsd: number;
   perpDayVolumeUsd: number;
@@ -49,27 +50,109 @@ export function roundTripFeeBps(fees: FeeSchedule): number {
 }
 
 /**
- * Compute annualised net carry APR after amortising round-trip entry+exit fees
- * and entry basis across `holdDays`.
+ * Resolve execution mode flags, rejecting conflicting --dry-run and --live flags.
+ */
+export function resolveLiveMode(params: { dryRun: boolean; live: boolean }): boolean {
+  if (params.dryRun && params.live) {
+    throw new Error('Cannot combine --dry-run and --live. Choose one execution mode.');
+  }
+  return params.live;
+}
+
+/**
+ * Compute annualised net carry APR and break-even hold time after amortising
+ * round-trip entry+exit fees, optional round-trip L2 slippage, and entry basis
+ * across `holdDays`.
  */
 export function computeNetCarryApr(params: {
   fundingAprPct: number;
   basisBps: number;
   roundTripFeesBps: number;
+  roundTripSlippageBps?: number;
   holdDays: number;
-}): { netCarryAprPct: number; breakevenDays: number | null } {
+}): { netCarryAprPct: number; breakevenHours: number | null; breakevenDays: number | null } {
   const { fundingAprPct, basisBps, roundTripFeesBps, holdDays } = params;
+  const roundTripSlippageBps = Math.max(0, params.roundTripSlippageBps ?? 0);
   const safeHoldDays = Math.max(1, holdDays);
+  const totalRoundTripCostBps = roundTripFeesBps + roundTripSlippageBps;
+
   // Entry basis > 0 means perp trades at a premium to spot, which favours short perp + long spot if it converges.
-  const annualisedFeeDragPct = (roundTripFeesBps / 100) * (365 / safeHoldDays);
+  const annualisedCostDragPct = (totalRoundTripCostBps / 100) * (365 / safeHoldDays);
   const annualisedBasisContributionPct = (basisBps / 100) * (365 / safeHoldDays);
-  const netCarryAprPct = fundingAprPct + annualisedBasisContributionPct - annualisedFeeDragPct;
+  const netCarryAprPct = fundingAprPct + annualisedBasisContributionPct - annualisedCostDragPct;
 
-  const dailyFundingBps = (fundingAprPct * 100) / 365;
-  const netCostToRecoverBps = Math.max(0, roundTripFeesBps - Math.max(0, basisBps));
-  const breakevenDays = dailyFundingBps > 0 ? netCostToRecoverBps / dailyFundingBps : null;
+  const hourlyFundingBps = (fundingAprPct * 100) / (365 * 24);
+  const netCostToRecoverBps = Math.max(0, totalRoundTripCostBps - Math.max(0, basisBps));
+  const breakevenHours = hourlyFundingBps > 0 ? netCostToRecoverBps / hourlyFundingBps : null;
+  const breakevenDays = breakevenHours !== null ? breakevenHours / 24 : null;
 
-  return { netCarryAprPct, breakevenDays };
+  return { netCarryAprPct, breakevenHours, breakevenDays };
+}
+
+export interface L2CarryProjection {
+  entrySlippageBps: number;
+  exitSlippageBps: number;
+  roundTripSlippageBps: number;
+  roundTripFeeBps: number;
+  totalRoundTripCostBps: number;
+  grossCarryUsd: number;
+  roundTripFeeUsd: number;
+  entrySlippageUsd: number;
+  exitSlippageUsd: number;
+  roundTripSlippageUsd: number;
+  netCarryUsd: number;
+  netAprPct: number;
+  breakevenHours: number | null;
+  breakevenDays: number | null;
+}
+
+/**
+ * Compute dollar carry, net annualised APR, and break-even hours using live
+ * spot + perp entry and exit L2 slippage plus round-trip fees.
+ */
+export function computeL2CarryProjection(params: {
+  notionalUsd: number;
+  fundingAprPct: number;
+  roundTripFeesBps: number;
+  entrySlippageBps: number;
+  exitSlippageBps: number;
+  holdDays: number;
+}): L2CarryProjection {
+  const safeHoldDays = Math.max(1, params.holdDays);
+  const entrySlippageBps = Math.max(0, params.entrySlippageBps);
+  const exitSlippageBps = Math.max(0, params.exitSlippageBps);
+  const roundTripSlippageBps = entrySlippageBps + exitSlippageBps;
+  const totalRoundTripCostBps = params.roundTripFeesBps + roundTripSlippageBps;
+
+  const grossCarryUsd = (params.notionalUsd * (params.fundingAprPct / 100) * safeHoldDays) / 365;
+  const roundTripFeeUsd = (params.notionalUsd * params.roundTripFeesBps) / 10_000;
+  const entrySlippageUsd = (params.notionalUsd * entrySlippageBps) / 10_000;
+  const exitSlippageUsd = (params.notionalUsd * exitSlippageBps) / 10_000;
+  const roundTripSlippageUsd = entrySlippageUsd + exitSlippageUsd;
+  const netCarryUsd = grossCarryUsd - roundTripFeeUsd - roundTripSlippageUsd;
+  const netAprPct =
+    params.notionalUsd > 0 ? (netCarryUsd / params.notionalUsd) * (365 / safeHoldDays) * 100 : 0;
+
+  const hourlyFundingBps = (params.fundingAprPct * 100) / (365 * 24);
+  const breakevenHours = hourlyFundingBps > 0 ? totalRoundTripCostBps / hourlyFundingBps : null;
+  const breakevenDays = breakevenHours !== null ? breakevenHours / 24 : null;
+
+  return {
+    entrySlippageBps,
+    exitSlippageBps,
+    roundTripSlippageBps,
+    roundTripFeeBps: params.roundTripFeesBps,
+    totalRoundTripCostBps,
+    grossCarryUsd,
+    roundTripFeeUsd,
+    entrySlippageUsd,
+    exitSlippageUsd,
+    roundTripSlippageUsd,
+    netCarryUsd,
+    netAprPct,
+    breakevenHours,
+    breakevenDays,
+  };
 }
 
 /**
@@ -137,7 +220,7 @@ export function matchSpotPerpPairs(
     const perpDayVolumeUsd = Number(perpCtx.dayNtlVlm ?? 0);
     const openInterestUsd = Number(perpCtx.openInterest ?? 0) * perpMark;
 
-    const { netCarryAprPct, breakevenDays } = computeNetCarryApr({
+    const { netCarryAprPct, breakevenHours, breakevenDays } = computeNetCarryApr({
       fundingAprPct,
       basisBps,
       roundTripFeesBps: rtFeeBps,
@@ -163,6 +246,7 @@ export function matchSpotPerpPairs(
       fundingAprPct,
       roundTripFeeBps: rtFeeBps,
       netCarryAprPct,
+      breakevenHours,
       breakevenDays,
       spotDayVolumeUsd,
       perpDayVolumeUsd,
@@ -291,6 +375,8 @@ export interface ExecutionGuardsInput {
   maxNotionalUsd: number;
   fundingAprPct: number;
   minAprPct: number;
+  netCarryAprPct?: number;
+  minNetAprPct?: number;
   combinedSlippageBps: number;
   maxSlippageBps: number;
   spotFilled: boolean;
@@ -328,6 +414,17 @@ export function evaluateExecutionGuards(input: ExecutionGuardsInput): GuardCheck
       passed: input.fundingAprPct >= input.minAprPct,
       detail: `funding APR ${input.fundingAprPct.toFixed(2)}% >= floor ${input.minAprPct.toFixed(2)}%`,
     });
+    if (
+      input.minNetAprPct !== undefined &&
+      Number.isFinite(input.minNetAprPct) &&
+      input.netCarryAprPct !== undefined
+    ) {
+      checks.push({
+        name: 'min-net-apr',
+        passed: input.netCarryAprPct >= input.minNetAprPct,
+        detail: `net carry APR ${input.netCarryAprPct.toFixed(2)}% >= floor ${input.minNetAprPct.toFixed(2)}%`,
+      });
+    }
   }
 
   if (input.live) {

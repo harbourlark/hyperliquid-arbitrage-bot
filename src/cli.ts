@@ -10,10 +10,10 @@ const HELP = `hl-arb (hyperliquid-arbitrage-bot)
 Spot-perp funding and basis arbitrage CLI for Hyperliquid via @siebly/hyperliquid-api.
 
 Usage:
-  hl-arb scan     [--min-apr <pct>] [--min-spot-vol <usd>] [--hold-days <n>] [--sort net-apr|apr|basis|vol] [--limit <n>] [--execution taker|maker] [--testnet] [--json]
-  hl-arb inspect  --coin <COIN> [--notional <usd>] [--hold-days <n>] [--days <n>] [--execution taker|maker] [--testnet] [--json]
+  hl-arb scan     [--min-apr <pct>] [--min-net-apr <pct>] [--min-spot-vol <usd>] [--max-slippage-bps <bps>] [--notional <usd>] [--hold-days <n>] [--sort net-apr|apr|basis|vol] [--limit <n>] [--execution taker|maker] [--out <path>] [--testnet] [--json]
+  hl-arb inspect  --coin <COIN> [--notional <usd>] [--hold-days <n>] [--days <n>] [--execution taker|maker] [--out <path>] [--testnet] [--json]
   hl-arb watch    [--coins <HYPE,PURR,ETH>] [--min-basis-bps <bps>] [--min-apr <pct>] [--duration <sec>] [--max-events <n>] [--testnet] [--json]
-  hl-arb execute  --coin <COIN> [--notional <usd>] [--side entry|unwind] [--max-notional-usd <usd>] [--max-slippage-bps <bps>] [--min-apr <pct>] [--live] [--testnet] [--json]
+  hl-arb execute  --coin <COIN> [--notional <usd>] [--side entry|unwind] [--hold-days <n>] [--max-notional-usd <usd>] [--max-slippage-bps <bps>] [--min-apr <pct>] [--min-net-apr <pct>] [--execution taker|maker] [--dry-run|--live] [--out <path>] [--testnet] [--json]
 
 Zero API key required for scan, inspect, watch, and dry-run execute.
 Set HYPERLIQUID_PRIVATE_KEY in your environment or .env only when using execute --live.

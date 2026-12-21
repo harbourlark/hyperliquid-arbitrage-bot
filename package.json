@@ -1,6 +1,6 @@
 {
   "name": "hyperliquid-arbitrage-bot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "TypeScript spot-perp funding and basis arbitrage bot for Hyperliquid: zero-API-key opportunity scanner, L2 slippage and net-APR analyser, live WebSocket basis monitor, and dry-run-first delta-neutral execution via @siebly/hyperliquid-api.",
   "type": "module",
   "bin": {
