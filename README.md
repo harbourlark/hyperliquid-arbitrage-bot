@@ -219,6 +219,7 @@ The bot adds round-trip maker or taker fees across both legs to the measured rou
 - [Hyperliquid API SDK documentation](https://docs.siebly.com/hyperliquid/)
 - [`@siebly/hyperliquid-api` on npm](https://www.npmjs.com/package/@siebly/hyperliquid-api)
 - [Siebly SDKs](https://siebly.com) and [siebly.io](https://siebly.io)
+- Video walkthrough: [Hyperliquid Arbitrage Bot in TypeScript: SDK Tutorial](https://youtu.be/wtny8xZqvOk)
 
 ## License
 
