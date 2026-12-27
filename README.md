@@ -166,7 +166,7 @@ node dist/cli.js execute --coin HYPE --notional 500 --hold-days 30 --max-slippag
 # Dry-run unwind (sell spot + reduce-only buy perp)
 node dist/cli.js execute --coin HYPE --notional 500 --side unwind --dry-run
 
-# Live execution on testnet with explicit safety caps
+# Verify order execution on Hyperliquid testnet with explicit safety caps, without risking real money
 HYPERLIQUID_PRIVATE_KEY=0x... node dist/cli.js execute \
   --coin HYPE \
   --notional 250 \
