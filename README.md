@@ -18,6 +18,19 @@ Zero API key is required for `scan`, `inspect`, `watch`, and dry-run `execute`.
 
 ## Quick start
 
+From npm, with Node.js 20 or newer:
+
+```bash
+# Run without installing
+npx --yes hyperliquid-arbitrage-bot --help
+
+# Or install globally, which adds the hl-arb command
+npm install -g hyperliquid-arbitrage-bot
+hl-arb --help
+```
+
+Or from a clone of this repository:
+
 ```bash
 git clone https://github.com/harbourlark/hyperliquid-arbitrage-bot.git
 cd hyperliquid-arbitrage-bot

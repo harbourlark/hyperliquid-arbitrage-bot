@@ -43,5 +43,14 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^5.8.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/hyperliquid-arbitrage-bot.git"
+  },
+  "homepage": "https://github.com/harbourlark/hyperliquid-arbitrage-bot#readme",
+  "bugs": {
+    "url": "https://github.com/harbourlark/hyperliquid-arbitrage-bot/issues"
+  },
+  "author": "harbourlark"
 }
